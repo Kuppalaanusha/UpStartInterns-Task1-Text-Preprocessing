@@ -1,0 +1,232 @@
+{
+  "cells": [
+    {
+      "cell_type": "markdown",
+      "metadata": {},
+      "source": [
+        "# Task 01: Text Preprocessing\n",
+        "\n",
+        "**Internship:** UpStartInterns  \n",
+        "**Project:** Build a reusable cleaning pipeline for messy real-world text.\n",
+        "\n",
+        "## Objective\n",
+        "This notebook demonstrates how to clean messy text using Python. It includes tokenization, lowercase conversion, stopword handling, before-and-after examples, and an explanation of words intentionally preserved.\n",
+        "\n",
+        "## What this notebook covers\n",
+        "- Tokenization\n",
+        "- Lowercase conversion (casing)\n",
+        "- Stopword removal\n",
+        "- Before-and-after results on realistic sample text\n",
+        "- A reusable preprocessing function\n",
+        "- A note on what was intentionally not removed\n"
+      ]
+    },
+    {
+      "cell_type": "markdown",
+      "metadata": {},
+      "source": [
+        "## 1. Import libraries\n",
+        "\n",
+        "This project uses Python's built-in `re` module for simple text tokenization and cleaning. No external downloads are required."
+      ]
+    },
+    {
+      "cell_type": "code",
+      "execution_count": null,
+      "metadata": {},
+      "outputs": [],
+      "source": [
+        "import re\n",
+        "import pandas as pd\n"
+      ]
+    },
+    {
+      "cell_type": "markdown",
+      "metadata": {},
+      "source": [
+        "## 2. Prepare messy real-world text samples\n",
+        "\n",
+        "These examples imitate common text found in reviews, messages, and online comments."
+      ]
+    },
+    {
+      "cell_type": "code",
+      "execution_count": null,
+      "metadata": {},
+      "outputs": [],
+      "source": [
+        "samples = [\n",
+        "    \"OMG!!! I LOVED this movie... it was AMAZING 😊\",\n",
+        "    \"I do NOT recommend this product; it stopped working after 2 days.\",\n",
+        "    \"Heyyy, this app is sooo useful!!! Can't live without it :)\",\n",
+        "    \"The delivery was late, BUT the support team was helpful.\"\n",
+        "]\n",
+        "\n",
+        "for number, sentence in enumerate(samples, start=1):\n",
+        "    print(f\"Sample {number}: {sentence}\")\n"
+      ]
+    },
+    {
+      "cell_type": "markdown",
+      "metadata": {},
+      "source": [
+        "## 3. Define stopwords\n",
+        "\n",
+        "Stopwords are frequent words that may add little value for some text-analysis tasks. The list below is intentionally small and transparent.\n",
+        "\n",
+        "**Important choice:** negation words such as `not`, `no`, and `nor` are not included in the stopword set because they can reverse a sentence's meaning."
+      ]
+    },
+    {
+      "cell_type": "code",
+      "execution_count": null,
+      "metadata": {},
+      "outputs": [],
+      "source": [
+        "STOPWORDS = {\n",
+        "    \"a\", \"an\", \"the\", \"is\", \"am\", \"are\", \"was\", \"were\",\n",
+        "    \"be\", \"been\", \"being\", \"this\", \"that\", \"it\", \"i\",\n",
+        "    \"we\", \"they\", \"he\", \"she\", \"you\", \"my\", \"our\",\n",
+        "    \"and\", \"or\", \"of\", \"to\", \"in\", \"on\", \"after\",\n",
+        "    \"with\", \"for\", \"as\", \"at\", \"by\", \"from\"\n",
+        "}\n",
+        "\n",
+        "PRESERVED_WORDS = {\"not\", \"no\", \"nor\", \"but\"}\n"
+      ]
+    },
+    {
+      "cell_type": "markdown",
+      "metadata": {},
+      "source": [
+        "## 4. Build a reusable preprocessing function\n",
+        "\n",
+        "The function:\n",
+        "1. Converts text to lowercase.\n",
+        "2. Extracts word tokens (including contractions such as `can't`).\n",
+        "3. Removes selected stopwords.\n",
+        "4. Keeps important negation and contrast words.\n",
+        "\n",
+        "The function returns a list of cleaned tokens so it can be reused in later NLP tasks."
+      ]
+    },
+    {
+      "cell_type": "code",
+      "execution_count": null,
+      "metadata": {},
+      "outputs": [],
+      "source": [
+        "def preprocess_text(text):\n",
+        "    \"\"\"Clean text and return a list of useful lowercase tokens.\"\"\"\n",
+        "    if not isinstance(text, str):\n",
+        "        raise TypeError(\"preprocess_text expects a string.\")\n",
+        "\n",
+        "    # Lowercase conversion\n",
+        "    text = text.lower()\n",
+        "\n",
+        "    # Tokenization: words and simple contractions\n",
+        "    tokens = re.findall(r\"[a-z]+(?:'[a-z]+)?\", text)\n",
+        "\n",
+        "    # Stopword removal while preserving meaning-changing words\n",
+        "    cleaned_tokens = [\n",
+        "        token for token in tokens\n",
+        "        if token not in STOPWORDS or token in PRESERVED_WORDS\n",
+        "    ]\n",
+        "\n",
+        "    return cleaned_tokens\n",
+        "\n",
+        "\n",
+        "# Quick function check\n",
+        "example = \"I do NOT like this product!\"\n",
+        "print(\"Original:\", example)\n",
+        "print(\"Processed tokens:\", preprocess_text(example))\n"
+      ]
+    },
+    {
+      "cell_type": "markdown",
+      "metadata": {},
+      "source": [
+        "## 5. Show before-and-after results\n",
+        "\n",
+        "We apply the same reusable function to every sample and display the original text beside the cleaned text."
+      ]
+    },
+    {
+      "cell_type": "code",
+      "execution_count": null,
+      "metadata": {},
+      "outputs": [],
+      "source": [
+        "results = []\n",
+        "\n",
+        "for sentence in samples:\n",
+        "    cleaned_tokens = preprocess_text(sentence)\n",
+        "    results.append({\n",
+        "        \"Original text\": sentence,\n",
+        "        \"Cleaned text\": \" \".join(cleaned_tokens),\n",
+        "        \"Tokens\": cleaned_tokens\n",
+        "    })\n",
+        "\n",
+        "results_df = pd.DataFrame(results)\n",
+        "display(results_df[[\"Original text\", \"Cleaned text\"]])\n"
+      ]
+    },
+    {
+      "cell_type": "markdown",
+      "metadata": {},
+      "source": [
+        "## 6. Check why negation is preserved\n",
+        "\n",
+        "Removing `not` would change the meaning of a sentence. This small check demonstrates why it is deliberately kept."
+      ]
+    },
+    {
+      "cell_type": "code",
+      "execution_count": null,
+      "metadata": {},
+      "outputs": [],
+      "source": [
+        "negation_example = \"This product is not good.\"\n",
+        "print(\"Original:\", negation_example)\n",
+        "print(\"Cleaned:\", \" \".join(preprocess_text(negation_example)))\n"
+      ]
+    },
+    {
+      "cell_type": "markdown",
+      "metadata": {},
+      "source": [
+        "## 7. What I chose not to remove\n",
+        "\n",
+        "- **Negation words (`not`, `no`, `nor`):** These words can reverse meaning. For example, “good” and “not good” express different opinions.\n",
+        "- **Contrast word (`but`):** It can introduce an important change in meaning, as in “late, but helpful.”\n",
+        "- **Contractions (such as `can't`):** The tokenizer keeps common contractions together rather than splitting them into unrelated pieces.\n",
+        "- **Emoji and punctuation:** These are not included in the final word-token output in this basic pipeline. In a sentiment-analysis project, they may carry useful emotion, so they should be preserved or handled separately when needed.\n",
+        "\n",
+        "The stopword list is task-dependent. A production NLP pipeline should be evaluated on its intended dataset before deciding which words to remove."
+      ]
+    },
+    {
+      "cell_type": "markdown",
+      "metadata": {},
+      "source": [
+        "## 8. Conclusion\n",
+        "\n",
+        "A reusable text-preprocessing function was created and tested on multiple messy text samples. The pipeline performs lowercase conversion, tokenization, and selected stopword removal. The before-and-after table shows the effect of cleaning. Meaning-changing words such as `not`, `no`, `nor`, and `but` were intentionally preserved.\n",
+        "\n",
+        "**Next step:** Save this notebook as `Text_Preprocessing_Task1.ipynb` and upload it to a public GitHub repository for submission."
+      ]
+    }
+  ],
+  "metadata": {
+    "kernelspec": {
+      "display_name": "Python 3",
+      "language": "python",
+      "name": "python3"
+    },
+    "language_info": {
+      "name": "python",
+      "version": "3"
+    }
+  },
+  "nbformat": 4,
+  "nbformat_minor": 5
+}
